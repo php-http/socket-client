@@ -86,6 +86,11 @@ trait ResponseReader
     {
         $size = null;
 
+        // These responses never have a body, but can have the Content-Length that the body would have
+        if ('HEAD' === strtoupper($request->getMethod()) || in_array($response->getStatusCode(), [204, 304], true)) {
+            return new Stream($request, $socket, 0);
+        }
+
         if ($response->hasHeader('Content-Length')) {
             $size = (int) $response->getHeaderLine('Content-Length');
         }

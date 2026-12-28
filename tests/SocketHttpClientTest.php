@@ -161,6 +161,21 @@ class SocketHttpClientTest extends BaseTestCase
         $client->get('/', []);
     }
 
+    public function testTimeoutBelowOneSecond(): void
+    {
+        // accepts the connection, but never answers
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        $client = $this->createClient(['remote_socket' => stream_socket_get_name($server, false), 'timeout' => 300]);
+
+        $start = microtime(true);
+        try {
+            $client->get('/', []);
+            $this->fail('Expected a timeout');
+        } catch (TimeoutException $e) {
+            $this->assertGreaterThan(0.25, microtime(true) - $start);
+        }
+    }
+
     public function testNetworkExceptionOnTimeout(): void
     {
         $client = $this->createClient(['timeout' => 1]);

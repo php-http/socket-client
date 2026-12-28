@@ -2,6 +2,7 @@
 
 namespace Http\Client\Socket\Tests;
 
+use Http\Client\Socket\Exception\BrokenPipeException;
 use Http\Client\Socket\Exception\StreamException;
 use Http\Client\Socket\Exception\TimeoutException;
 use Http\Client\Socket\Stream;
@@ -65,6 +66,29 @@ class StreamTest extends TestCase
         fwrite($socket, "\0");
         $this->assertTrue($stream->eof());
         $stream->close();
+    }
+
+    public function testEofWhenBodyIsCompleteOnOpenConnection(): void
+    {
+        [$socket, $server] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        fwrite($server, 'Body');
+        $stream = new Stream(new Request('GET', '/'), $socket, 4);
+
+        $this->assertFalse($stream->eof());
+        $this->assertSame('Body', $stream->read(10));
+        $this->assertTrue($stream->eof());
+    }
+
+    public function testGetContentsOfIncompleteBody(): void
+    {
+        [$socket, $server] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        fwrite($server, 'Body');
+        fclose($server);
+        $stream = new Stream(new Request('GET', '/'), $socket, 10);
+
+        $this->expectException(BrokenPipeException::class);
+        $this->expectExceptionMessage('4 of 10 bytes');
+        $stream->getContents();
     }
 
     public function testNotSeekable(): void

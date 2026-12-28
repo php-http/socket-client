@@ -2,6 +2,7 @@
 
 namespace Http\Client\Socket;
 
+use Http\Client\Socket\Exception\BrokenPipeException;
 use Http\Client\Socket\Exception\StreamException;
 use Http\Client\Socket\Exception\TimeoutException;
 use Psr\Http\Message\RequestInterface;
@@ -119,6 +120,11 @@ class Stream implements StreamInterface
             throw new StreamException('Stream is detached');
         }
 
+        // The server might keep the connection open after the complete body
+        if (null !== $this->size && $this->readed >= $this->size) {
+            return true;
+        }
+
         return feof($this->socket);
     }
 
@@ -217,7 +223,12 @@ class Stream implements StreamInterface
 
         $toread = $this->getSize() - $this->readed;
         while ($toread > 0) {
-            $contents .= $this->read($toread);
+            $read = $this->read($toread);
+            // When the connection is closed, fread returns an empty string rather than false
+            if ('' === $read && $this->eof()) {
+                throw new BrokenPipeException(sprintf('The connection was closed after %d of %d bytes of the response body', $this->readed, $this->size), $this->request);
+            }
+            $contents .= $read;
             $toread = $this->getSize() - $this->readed;
         }
 
