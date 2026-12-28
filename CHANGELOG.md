@@ -8,6 +8,8 @@
   `Content-Length` header. These responses now have an empty body.
 * Fixed `eof()` of the response body to return true when the complete body has been read, even if the server keeps the
   connection open.
+* Fixed the `timeout` option for values that are not whole seconds: When reading, the milliseconds were treated as
+  microseconds, and when connecting, they were ignored.
 
 ## 2.4.0
 
@@ -17,7 +19,8 @@
 ## 2.3.0
 
  * Fixed compatibility with `psr/http-message` v2
- * The `Http\Client\Socket\Stream` has BC breaks if you extended it. It is not meant to be extended, declaring it as `@internal` now.
+ * The `Http\Client\Socket\Stream` has BC breaks if you extended it. It is not meant to be extended, declaring it as
+   `@internal` now.
 
 ## 2.2.0
 

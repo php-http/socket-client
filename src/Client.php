@@ -41,7 +41,7 @@ class Client implements HttpClient
      * @param array{remote_socket?: string|null, timeout?: int, stream_context?: resource, stream_context_options?: array<string, mixed>, stream_context_param?: array<string, mixed>, ssl?: ?bool, write_buffer_size?: int, ssl_method?: int}                          $config  intended for version 1 BC, used as $config if $config2 is not set and $configOrResponseFactory is a response factory instance
      *
      * string|null          remote_socket          Remote entrypoint (can be a tcp or unix domain address)
-     * int                  timeout                Timeout before canceling request
+     * int                  timeout                Timeout in milliseconds before canceling request
      * stream               resource               The initialized stream context, if not set the context is created from the options and param.
      * array<string, mixed> stream_context_options Context options as defined in the PHP documentation
      * array<string, mixed> stream_context_param   Context params as defined in the PHP documentation
@@ -108,7 +108,7 @@ class Client implements HttpClient
     {
         $errNo = null;
         $errMsg = null;
-        $socket = @stream_socket_client($remote, $errNo, $errMsg, floor($this->config['timeout'] / 1000), STREAM_CLIENT_CONNECT, $this->config['stream_context']);
+        $socket = @stream_socket_client($remote, $errNo, $errMsg, $this->config['timeout'] / 1000, STREAM_CLIENT_CONNECT, $this->config['stream_context']);
 
         if (false === $socket) {
             $errMsg = $errMsg ?: '[no message set]';
@@ -119,7 +119,7 @@ class Client implements HttpClient
             throw new ConnectionException($errMsg, $request);
         }
 
-        stream_set_timeout($socket, (int) floor($this->config['timeout'] / 1000), $this->config['timeout'] % 1000);
+        stream_set_timeout($socket, (int) floor($this->config['timeout'] / 1000), ($this->config['timeout'] % 1000) * 1000);
 
         if ($useSsl && false === @stream_socket_enable_crypto($socket, true, $this->config['ssl_method'])) {
             $errorMessage = error_get_last()['message'] ?? 'no error reported';
