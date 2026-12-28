@@ -1,5 +1,14 @@
 # Change Log
 
+## 2.5.0
+
+* Fixed endless loop in `getContents()` of the response body when the server closes the connection before it sent as
+  many bytes as announced in `Content-Length`. This now throws a `BrokenPipeException`.
+* Fixed endless loop when reading the body of the response to a `HEAD` request or of a 204 or 304 response that has a
+  `Content-Length` header. These responses now have an empty body.
+* Fixed `eof()` of the response body to return true when the complete body has been read, even if the server keeps the
+  connection open.
+
 ## 2.4.0
 
 * Allow installation with Symfony 8.
